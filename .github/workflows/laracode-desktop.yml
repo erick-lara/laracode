@@ -10,6 +10,7 @@ on:
       - .github/workflows/laracode-desktop.yml
       - scripts/build-desktop-artifact.ts
       - scripts/install-laracode.*
+      - scripts/prepare-server-compile-cache.cjs
   workflow_dispatch:
     inputs:
       publish:
@@ -34,14 +35,14 @@ jobs:
       matrix:
         include:
           - {
-              runner: macos-15,
+              runner: macos-26,
               platform: mac,
               target: zip,
               arch: arm64,
               file: Laracode-mac-arm64.zip,
             }
           - {
-              runner: macos-15-intel,
+              runner: macos-26-intel,
               platform: mac,
               target: zip,
               arch: x64,
