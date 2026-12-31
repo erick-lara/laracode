@@ -1,4 +1,8 @@
-# T3 Code
+# Laracode
+
+Laracode is an unofficial fork of T3 Code. Open PRs only against `erick-lara/t3code`, never the original repository. Text people see says Laracode, from [appIdentity.ts](packages/shared/src/appIdentity.ts). Internal names (`@t3tools/*`, `T3CODE_*`) stay, so updates from the original merge cleanly. "T3 Code" stays in text only for what T3 Tools runs, such as T3 Connect, the phone app and telemetry. Everything below comes from T3 Code and still applies to the code.
+
+## T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server connects web, desktop, and mobile clients to provider CLIs and SDKs.
 
@@ -44,7 +48,7 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 
 Use your judgment on defaults. Get the developer’s approval before overriding an explicit requirement.
 
-- Keep `~/.t3/userdata` read-only. Never serve from it, clean it up or symlink it into dev. Copy settings or secrets only when needed. Linked worktrees seed automatically from small databases.
+- Keep `~/.t3/userdata` and `~/.laracode/userdata` read-only. Never serve from it, clean it up or symlink it into dev. Copy settings or secrets only when needed. Linked worktrees seed automatically from small databases.
 - For fresh history, stop the target dev server and check disk space first. Migration replaces the destination database with a filtered snapshot of `statev2.sqlite`. In a linked worktree, run `vp run migrate-dev-db`. In a plain clone or main checkout, run `vp run migrate-dev-db --base-dir .t3` then `vp run dev --home-dir .t3` from the repo root.
 - Keep servers, Metro and builds attached to your shell unless asked otherwise. Use the harness stop command (`vp` may leave children running). Never kill by name, path or pattern. Only kill a PID captured at launch or, on Linux, the owner of your port from `ss -H -ltnp` after verifying `/proc/<pid>/cwd` is your worktree.
 - Bound ad hoc build, bundle and replay loops. On Linux use `systemd-run --user --scope --quiet --collect --slice-inherit -p MemoryMax=4G -p MemorySwapMax=0 -- timeout -k 10 300 <command>`. Where unavailable, cap item count and runtime. After exit 137, shrink the job before retrying.

@@ -1,8 +1,9 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Laracode is an unofficial fork of T3 Code. Do not report Laracode problems to T3 Tools.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Do not post the details of a vulnerability in a public issue or pull request. Contact
+[the repository owner](https://github.com/erick-lara) and ask for a private channel first.
+
+If the same problem exists in the original T3 Code, also report it under
+[their security policy](https://github.com/pingdotgg/t3code/blob/main/.github/SECURITY.md).

@@ -1,53 +1,42 @@
-# Install T3 Code
+# Install Laracode
 
-[Download the desktop app](https://t3.codes/download) or install the CLI below on the computer with your code. For local use, choose **Skip for now** at T3 Connect sign-in. On the Welcome page choose **Set up** for one [provider](#providers), install it if needed and sign in. Choose **Start**, open a folder and select [New thread](./thread-sidebar.md#start-a-thread).
-
-## Command line
-
-Install the `t3` command to `~/.local/bin`:
-
-```bash
-# macOS / Linux
-curl -fsSL https://t3.codes/install.sh | sh
-```
-
-```powershell
-# Windows (PowerShell)
-irm https://t3.codes/install.ps1 | iex
-```
-
-Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. On macOS and Linux, if the desktop app already set up a newer `t3`, the script keeps it unless you set one of these. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
-
-Run `t3` to open the web app, `t3 serve` for a headless server or [`t3 up`](./remote-access.md) for remote access. If a server already owns this data directory, use `t3 pair` to connect. See the [CLI reference](./cli.md).
-
-### Intel Macs
-
-Use the [desktop app](https://t3.codes/download). There is no standalone `t3` binary for Intel Macs. To run a server from source, [set up Node and Vite+](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout), then run:
-
-```sh
-git clone https://github.com/pingdotgg/t3code
-cd t3code && vp i && vp run build:desktop
-node apps/server/dist/bin.mjs
-```
+Install the desktop app on the computer with your code.
 
 ## Desktop app
 
-Choose your installer on the [download page](https://t3.codes/download) or install via a package manager:
+On a Mac, in Terminal:
 
-| Platform                | Command                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| macOS                   | `brew install --cask t3-code`                                    |
-| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
-| Debian / Ubuntu         | `sudo apt install ./T3-Code-*.deb`                               |
-| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
+```sh
+curl -fsSL https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.sh | sh
+```
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+On Windows, in PowerShell:
 
-- **Ubuntu and Debian**: Install the `.deb` package. T3 Code asks for your password when it installs an update.
-- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./T3-Code-*.AppImage && ./T3-Code-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
-- **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.t3code` to `environment.systemPackages` or `home.packages` (`t3code-desktop` launches the app; `t3` is included). Update via Nix rather than the in-app updater.
+```powershell
+irm https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.ps1 | iex
+```
+
+Both download the newest [release](https://github.com/erick-lara/t3code/releases). Run the same command again to update. The app does not update itself, and the builds are not signed.
+
+### Build from source
+
+[Set up Node and Vite+](https://github.com/erick-lara/t3code/blob/main/docs/operations/00_development.md#first-checkout), then run:
+
+```sh
+git clone https://github.com/erick-lara/t3code laracode
+cd laracode && vp i && vp run build:desktop
+vp run start:desktop
+```
+
+For local use, choose **Skip for now** at T3 Connect sign-in. On the Welcome page choose **Set up** for one [provider](#providers), install it if needed and sign in. Choose **Start**, open a folder and select [New thread](./thread-sidebar.md#start-a-thread).
+
+Laracode keeps its data in `~/.laracode`, apart from an installed T3 Code. Set `T3CODE_HOME` only if you want another folder. Both apps read that variable, so do not set it for your whole account when you have both.
+
+## Command line
+
+After the build, run `node apps/server/dist/bin.mjs` for the web app. Add `serve` for a headless server, `up` for [remote access](./remote-access.md) or `pair` to connect to a server that already owns this data directory. The guides write this command as `t3`. See the [CLI reference](./cli.md).
+
+The install scripts on `t3.codes`, the `t3` package on npm and `t3 update` all install the official T3 Code, not Laracode.
 
 ### The `t3` command
 
@@ -57,11 +46,11 @@ The desktop app bundles `t3` and sets it up on first launch (manage anytime unde
 
 ### Windows Subsystem for Linux
 
-Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). T3 Code manages its own server runtime inside WSL automatically. With **WSL only** on, the `t3` command installs inside that distro, where it uses the same server and data as the app.
+Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). Laracode manages its own server runtime inside WSL automatically. With **WSL only** on, the `t3` command installs inside that distro, where it uses the same server and data as the app.
 
 ## Mobile app
 
-Install from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
+Laracode has no phone app of its own. T3 Code's app connects to it: install it from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code) (QR codes are also in **Settings → About → Mobile app**). The mobile app connects to a server on another machine via [remote access](./remote-access.md).
 
 - Store builds work with both Stable and Nightly servers. Optional Android beta APKs are under [Android beta releases](https://github.com/pingdotgg/t3code/releases?q=android-beta-).
 - If the mobile app crashes on launch, open **Settings → Diagnostics** on the next launch to copy recent startup crash reports.

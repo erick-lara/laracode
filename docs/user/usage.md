@@ -6,7 +6,7 @@ Scanned history defaults to 92 days. Change `usageHistoryRetentionDays` in `user
 
 ## Read usage from the CLI
 
-Run these commands on the machine hosting your T3 Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/t3-home` or `T3CODE_HOME` to select another local server.
+Run these commands on the machine hosting your Laracode server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/t3-home` or `T3CODE_HOME` to select another local server.
 
 ```sh
 t3 usage limits

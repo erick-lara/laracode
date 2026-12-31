@@ -2847,6 +2847,10 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
+        <SettingsRow
+          title={gt`Unofficial fork`}
+          description={gt`Laracode is based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.`}
+        />
         <MobileAppSettingsRow />
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
@@ -2886,7 +2890,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by T3 Code.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by Laracode.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

@@ -1,10 +1,12 @@
 # Privacy and telemetry
 
+> Laracode sends nothing by default. If you turn telemetry on, the data goes to T3 Tools, the makers of T3 Code, not to the people behind Laracode.
+
 In **Settings → General → Privacy & telemetry** on web or desktop choose a level. Usage events exclude prompts, replies, file contents and repository names. See the [privacy policy](https://t3.codes/privacy-policy) for collection and retention details.
 
-- **Minimal** (default) sends individual events with device and app details, provider, catalog model, permissions, tool names, outcomes, timings and token counts. Vendor lists can include early-access models. Custom names become labels. Connection diagnostics are on.
+- **Minimal** sends individual events with device and app details, provider, catalog model, permissions, tool names, outcomes, timings and token counts. Vendor lists can include early-access models. Custom names become labels. Connection diagnostics are on.
 - **Full** adds filtered custom model names, sign-in type, enabled providers, changed setting names, tool counts, performance and automatic error reports. **Assume a custom name can identify your company or deployment.**
-- **Off** stops usage events, automatic error reports, connection diagnostics and agent feedback delivery. Queued events are dropped. In-flight requests can finish. Provider requests, update checks, mobile reports, local logs and your own exports have separate controls.
+- **Off** (default) stops usage events, automatic error reports, connection diagnostics and agent feedback delivery. Queued events are dropped. In-flight requests can finish. Provider requests, update checks, mobile reports, local logs and your own exports have separate controls.
 
 ## Check other devices
 
@@ -37,7 +39,7 @@ Hashed IDs link installations, devices and Connect accounts over time. Turning t
 
 Email [privacy@t3.tools](mailto:privacy@t3.tools) to ask for a copy of your data or to delete it. Include:
 
-- the contents of the `anonymous-id` file from each computer that runs T3 Code,
+- the contents of the `anonymous-id` file from each computer that runs Laracode,
 - your T3 Connect account email, if you signed in.
 
 We use these IDs to find your usage events. Mobile crash reports, connection traces and agent feedback reports do not carry these IDs, so we may not be able to find those reports.
@@ -48,7 +50,7 @@ In **Settings → Maintenance → Agent feedback**, choose **Off**, **When I ask
 
 ## Export diagnostics to your own OpenTelemetry receiver
 
-This sends traces, metrics, and logs to a receiver that you run. It is separate from T3 Code telemetry, and Off does not stop it.
+This sends traces, metrics, and logs to a receiver that you run. It is separate from this telemetry, and Off does not stop it.
 
 Open **Settings → Maintenance → Diagnostics** (per environment), enter OTLP HTTP endpoints (for example `http://localhost:4318/v1/traces`), save, and restart the server. Use **Test** to check the connection.
 

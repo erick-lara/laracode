@@ -1,6 +1,6 @@
 # Outside agents
 
-To let another app control T3 Code, run **Use T3 Code in another app (MCP)** from the command palette. For the reverse direction see [MCP servers and skills](./tools.md).
+To let another app control Laracode, run **Use Laracode in another app (MCP)** from the command palette. For the reverse direction see [MCP servers and skills](./tools.md).
 
 **Access covers the environment.** A project ID selects a target without restricting access to it. Don't authorize a client that should only see one project.
 
