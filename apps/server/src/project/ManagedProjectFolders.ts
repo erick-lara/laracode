@@ -214,7 +214,7 @@ function namedProjectReadme(name: string): string {
     "",
     `# ${name}`,
     "",
-    "Created in [Laracode](https://github.com/erick-lara/t3code).",
+    "Created in [Laracode](https://github.com/erick-lara/laracode).",
     "",
   ].join("\n");
 }

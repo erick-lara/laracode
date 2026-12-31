@@ -1,6 +1,6 @@
 # Installs or updates the Laracode desktop app on Windows.
 #
-#   irm https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.ps1 | iex
+#   irm https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.ps1 | iex
 #
 # LARACODE_DOWNLOAD_URL replaces the folder the files are downloaded from.
 & {
@@ -9,7 +9,7 @@
   $ProgressPreference = "SilentlyContinue"
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-  $base = if ($env:LARACODE_DOWNLOAD_URL) { $env:LARACODE_DOWNLOAD_URL.TrimEnd("/") } else { "https://github.com/erick-lara/t3code/releases/latest/download" }
+  $base = if ($env:LARACODE_DOWNLOAD_URL) { $env:LARACODE_DOWNLOAD_URL.TrimEnd("/") } else { "https://github.com/erick-lara/laracode/releases/latest/download" }
   $file = "Laracode-windows-x64.exe"
   if (Get-Process -Name "Laracode" -ErrorAction SilentlyContinue) {
     throw "Laracode is open. Quit it, then run this again."

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs or updates the Laracode desktop app on a Mac.
 #
-#   curl -fsSL https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.sh | sh
 #
 # LARACODE_DOWNLOAD_URL replaces the folder the files are downloaded from.
 set -eu
@@ -13,7 +13,7 @@ fail() {
 
 # A function, so a download cut short runs nothing.
 main() {
-  base="${LARACODE_DOWNLOAD_URL:-https://github.com/erick-lara/t3code/releases/latest/download}"
+  base="${LARACODE_DOWNLOAD_URL:-https://github.com/erick-lara/laracode/releases/latest/download}"
   [ "$(uname -s)" = Darwin ] || fail "this script is for macOS. On Windows use install-laracode.ps1."
   # A terminal under Rosetta reports x86_64 on Apple Silicon.
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then arch=arm64; else arch=x64; fi
