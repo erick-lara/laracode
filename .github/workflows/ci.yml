@@ -17,7 +17,7 @@ concurrency:
 # runner that does not exist waits forever, so every job here uses GitHub's own runners.
 jobs:
   # Skips jobs a pull request cannot affect: a web change does not run the
-  # server shards, a server change does not run the mobile tests, and the macOS
+  # server shards, a server change does not run the mobile tests, and the mobile native
   # lint (~6.7x a Linux minute) runs only for native mobile sources.
   # .github/scripts/ci-changes.cjs maps changed files to workspace packages and
   # their dependents. Pushes to main still run every Linux job. Detection fails
@@ -931,7 +931,8 @@ jobs:
     name: Mobile Native Static Analysis
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: macos-26
+    # Linters only, so no Mac is needed: this repository's macos-26 jobs never got a runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       # The excluded paths hold no Swift or Kotlin that lint:mobile checks. Manifests and
@@ -976,6 +977,9 @@ jobs:
       # Runs in the background while Vite+ installs; the step before linting waits for it.
       - name: Start installing mobile native static analysis tools
         run: |
+          # Ubuntu runners ship Homebrew but leave it off PATH.
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
           (
             set +e
             brew bundle install --file apps/mobile/Brewfile
@@ -1066,7 +1070,7 @@ jobs:
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           # A job may skip only when `changes` said every gate it represents was
           # not needed. Gates are keyed by job name, except merged Build and the
-          # macOS lint.
+          # mobile native lint.
           echo "$RESULTS" | jq -e '.changes.outputs as $gates
             | {build: ["build", "desktop_launch"], mobile_native_static_analysis: ["mobile_native"]} as $renamed
             | all(to_entries[];
