@@ -8,9 +8,9 @@ In **Settings → Appearance** choose light, dark or system mode and a theme for
 
 ## Custom themes
 
-On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a T3 Code or VS Code theme, or export your theme as JSON. An imported VS Code theme also colors code with its syntax colors.
+On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a Laracode or VS Code theme, or export your theme as JSON. An imported VS Code theme also colors code with its syntax colors.
 
-On mobile, choose **Add theme** in **Settings → Appearance** to create a theme, or to add a T3 Code or VS Code theme from a file or copied JSON. It stays on that device. Custom CSS and syntax colors do not apply on mobile.
+On mobile, choose **Add theme** in **Settings → Appearance** to create a theme, or to add a Laracode or VS Code theme from a file or copied JSON. It stays on that device. Custom CSS and syntax colors do not apply on mobile.
 
 ### Custom CSS
 
@@ -39,9 +39,9 @@ t3 theme show            # List the default and all published themes
 
 ### Publish a theme
 
-Save an exported theme JSON into `~/.t3/userdata/themes/` on the server (or `themes/` under your custom state directory). The filename sets the theme ID (e.g. `nightfall.json` → `t3 theme set nightfall`). Avoid reserved IDs (`system`, `light`, `dark`, or built-in theme IDs).
+Save an exported theme JSON into `~/.laracode/userdata/themes/` on the server (or `themes/` under your custom state directory). The filename sets the theme ID (e.g. `nightfall.json` → `t3 theme set nightfall`). Avoid reserved IDs (`system`, `light`, `dark`, or built-in theme IDs).
 
-You can also use a minimal palette format—T3 Code generates the remaining tokens:
+You can also use a minimal palette format—Laracode generates the remaining tokens:
 
 ```json
 {

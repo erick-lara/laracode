@@ -141,6 +141,7 @@
     "./testing/symlinks": "./src/testing/symlinks.ts",
     "./databaseMigrationLog": "./src/databaseMigrationLog.ts",
     "./httpReadiness": "./src/httpReadiness.ts",
+    "./appIdentity": "./src/appIdentity.ts",
     "./devHome": "./src/devHome.ts",
     "./devProxy": "./src/devProxy.ts",
     "./usageMerge": "./src/usageMerge.ts",

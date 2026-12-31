@@ -1,3 +1,4 @@
+import { APP_HOME_DIRECTORY } from "@t3tools/shared/appIdentity";
 import * as Option from "effect/Option";
 
 export type JoinPath = (first: string, ...segments: string[]) => string;
@@ -16,7 +17,7 @@ export function resolveDesktopBaseDir(input: {
   readonly t3Home: Option.Option<string>;
 }): string {
   const configured = normalizeConfiguredBaseDir(input.t3Home);
-  if (Option.isNone(configured)) return input.joinPath(input.homeDirectory, ".t3");
+  if (Option.isNone(configured)) return input.joinPath(input.homeDirectory, APP_HOME_DIRECTORY);
   const baseDir = configured.value;
   // Same rule as the server's resolveBaseDir, or the two would keep their state in different folders.
   if (baseDir === "~") return input.homeDirectory;
