@@ -401,6 +401,7 @@ export function WorkflowsPage() {
                         file={search.file ?? null}
                         away={away}
                         onOpen={(file) => openDefinitions(file, owner)}
+                        onStarted={(runId) => go({ env: owner, run: runId })}
                         actions={fileActions}
                         grouped={allServers}
                       />

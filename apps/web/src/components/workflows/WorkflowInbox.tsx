@@ -26,6 +26,7 @@ import {
   WorkflowRequestError,
 } from "@t3tools/contracts/workflow";
 import { useMessages, part, plural, T, useGT, Var } from "gt-react";
+import { flowStepLabel } from "./graph/flowStepLabel";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -2089,6 +2090,7 @@ function LinkedViewer({
 
 /** What the run did before it asked, one line per step: enough to decide without opening it. */
 function Evidence({ steps: all }: { readonly steps: ReadonlyArray<WorkflowStep> }) {
+  const m = useMessages();
   const steps = all.filter((step) => step.kind !== "ask");
   if (steps.length === 0) return null;
   return (
@@ -2106,7 +2108,7 @@ function Evidence({ steps: all }: { readonly steps: ReadonlyArray<WorkflowStep> 
                 step.status === "failed" && "text-destructive-foreground",
               )}
             >
-              {step.name}
+              {flowStepLabel(step.name, m)}
             </span>
             <span dir="auto" className="min-w-0 flex-1 truncate text-muted-foreground">
               {(step.said ??

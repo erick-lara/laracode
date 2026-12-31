@@ -1,6 +1,9 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import type { FlowGraph } from "@t3tools/client-runtime/workflow-graph";
+import { readFlowFile, writeFlowFile } from "@t3tools/client-runtime/workflow-graph-file";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -964,5 +967,226 @@ it.effect("an answer reaches its run after the client that sent it disconnects",
       const done = yield* workflows.waitFor(runId, (run) => run.status === "completed");
       assert.equal(done.result, "Yes");
     }).pipe(Effect.scoped, Effect.raceFirst(Effect.forever(TestClock.adjust("1 second"))));
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it.effect("a flow drawn in the editor runs its corrections and keeps a version still in use", () =>
+  Effect.gen(function* () {
+    const reviewing = yield* Deferred.make<void>();
+    const go = yield* Deferred.make<void>();
+    const starts: Array<Parameters<WorkflowAgents["Service"]["start"]>[0]> = [];
+    const { runtime } = yield* setup({
+      agents: {
+        start: (input) =>
+          Effect.sync(() => {
+            starts.push(input);
+            return { threadId: input.thread ?? `thread-${input.origin.step}`, turnId: input.key };
+          }),
+        result: (turn) => {
+          const round = /review(\/fix-1)?/.exec(turn.turnId);
+          const ended = { ending: "completed", detail: "", reply: `reply ${turn.turnId}` } as const;
+          if (round === null) return Effect.succeed(ended);
+          const approved = round[1] !== undefined;
+          return Deferred.succeed(reviewing, undefined).pipe(
+            Effect.andThen(Deferred.await(go)),
+            Effect.as({
+              ...ended,
+              output: { approved, summary: "looked", corrections: approved ? [] : ["fix X"] },
+            }),
+          );
+        },
+        interrupt: () => Effect.succeed("ended"),
+      },
+    });
+    const model = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "m" };
+    const graph: FlowGraph = {
+      workflow: "ship",
+      title: "Ship",
+      agents: ["Build", "Review"].map((name) => ({
+        id: name,
+        name,
+        model,
+        prompt: `Do ${name}.`,
+        x: 0,
+        y: 0,
+      })),
+      links: [{ from: "Build", to: "Review" }],
+      corrections: [{ from: "Review", to: "Build", max: 2 }],
+    };
+    yield* Effect.gen(function* () {
+      const workflows = yield* Workflows.Workflows;
+      const definitions = yield* WorkflowRuntime.WorkflowDefinitions;
+      const first = writeFlowFile(null, graph, { keepOlder: false }).source;
+      assert.deepStrictEqual(yield* definitions.save("ship.ts", first), {
+        changed: true,
+        problems: [],
+      });
+      const { runId } = yield* workflows.start(
+        "ship",
+        { task: "the task", project: "p" },
+        { idempotencyKey: "k" },
+      );
+      yield* Deferred.await(reviewing);
+
+      // While the run is under way its version has to stay, which only the fuller file does.
+      const changed = { ...graph, title: "Ship it" };
+      const save = (keepOlder: boolean) =>
+        definitions.save(
+          "ship.ts",
+          writeFlowFile(readFlowFile(first), changed, { keepOlder }).source,
+        );
+      assert.isFalse((yield* save(false)).changed);
+      assert.deepStrictEqual(yield* save(true), { changed: true, problems: [] });
+
+      yield* Deferred.succeed(go, undefined);
+      const run = yield* workflows.waitFor(runId, (now) => now.endedAt !== null);
+      assert.strictEqual(run.status, "completed");
+      const names = [...new Set(starts.map((start) => start.origin.step))];
+      assert.deepStrictEqual(names, ["build", "review", "build/fix-1", "review/fix-1"]);
+      const fix = starts.find((start) => start.origin.step === "build/fix-1");
+      assert.strictEqual(fix?.thread, "thread-build");
+      assert.include(fix?.prompt ?? "", "- fix X");
+    }).pipe(
+      Effect.provide(runtime),
+      Effect.scoped,
+      Effect.raceFirst(Effect.forever(TestClock.adjust("1 second"))),
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it.effect("a drawn flow's branches run at once, through a restart and a pause in one of them", () =>
+  Effect.gen(function* () {
+    const started = new Map<string, Deferred.Deferred<void>>();
+    const ends = new Map<string, Deferred.Deferred<AgentResult>>();
+    const at = <A>(map: Map<string, Deferred.Deferred<A>>, step: string) => {
+      const found = map.get(step) ?? Deferred.makeUnsafe<A>();
+      map.set(step, found);
+      return found;
+    };
+    const starts: Array<string> = [];
+    const stepOf = new Map<string, string>();
+    const { runtime } = yield* setup({
+      agents: {
+        start: (input) =>
+          Effect.suspend(() => {
+            // A step tried again is told apart, so the test can end each try its own way.
+            const step = input.origin.step;
+            const tries = starts.filter((name) => name.split("#")[0] === step).length;
+            const name = stepOf.get(input.key) ?? (tries === 0 ? step : `${step}#${tries}`);
+            if (!stepOf.has(input.key)) starts.push(name);
+            stepOf.set(input.key, name);
+            return Effect.as(Deferred.succeed(at(started, name), undefined), {
+              threadId: input.thread ?? `thread-${step}`,
+              turnId: input.key,
+            });
+          }),
+        result: (turn) => Deferred.await(at(ends, stepOf.get(turn.turnId)!)),
+        interrupt: () => Effect.succeed("ended"),
+      },
+    });
+    const has = (step: string) => Deferred.await(at(started, step));
+    const end = (step: string, result: Partial<AgentResult> = {}) =>
+      Deferred.succeed(at(ends, step), {
+        ending: "completed",
+        detail: "",
+        reply: `reply ${step}`,
+        ...result,
+      } as AgentResult);
+    const review = (approved: boolean) => ({
+      output: { approved, summary: "looked", corrections: approved ? [] : ["fix X"] },
+    });
+    const boot = <A, E>(
+      use: Effect.Effect<A, E, Workflows.Workflows | WorkflowRuntime.WorkflowDefinitions>,
+    ) =>
+      use.pipe(
+        Effect.provide(runtime),
+        Effect.scoped,
+        Effect.raceFirst(Effect.forever(TestClock.adjust("1 second"))),
+      );
+    const names = ["Plan", "Back", "Back review", "Front", "Front review", "Join"];
+    const graph: FlowGraph = {
+      workflow: "ship",
+      title: "Ship",
+      agents: names.map((name) => ({
+        id: name,
+        name,
+        model: { instanceId: ProviderInstanceId.make("claudeAgent"), model: "m" },
+        prompt: `Do ${name}.`,
+        x: 0,
+        y: 0,
+      })),
+      links: [
+        { from: "Plan", to: "Back" },
+        { from: "Plan", to: "Front" },
+        { from: "Back", to: "Back review" },
+        { from: "Front", to: "Front review" },
+        { from: "Back review", to: "Join" },
+        { from: "Front review", to: "Join" },
+      ],
+      corrections: [
+        { from: "Back review", to: "Back", max: 1 },
+        { from: "Front review", to: "Front", max: 1 },
+      ],
+    };
+
+    const runId = yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const definitions = yield* WorkflowRuntime.WorkflowDefinitions;
+        const { source } = writeFlowFile(null, graph, { keepOlder: false });
+        assert.deepStrictEqual(yield* definitions.save("ship.ts", source), {
+          changed: true,
+          problems: [],
+        });
+        const run = yield* workflows.start(
+          "ship",
+          { task: "the task", project: "p" },
+          { idempotencyKey: "k" },
+        );
+        yield* has("plan");
+        yield* end("plan");
+        // Both are at work before either ends, and one goes on while the other still works.
+        yield* has("back");
+        yield* has("front");
+        yield* end("back");
+        yield* has("back-review");
+        yield* end("back-review", review(false));
+        yield* has("back/fix-1");
+        return run.runId;
+      }),
+    );
+
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        yield* end("front", { ending: "stopped", detail: "by a person" });
+        yield* workflows.waitFor(runId, (now) => now.status === "paused");
+        yield* end("back/fix-1");
+        yield* workflows.resume(runId);
+        yield* has("front#1");
+        yield* has("back-review/fix-1");
+        yield* end("front#1");
+        yield* has("front-review");
+        yield* end("front-review", review(true));
+        yield* end("back-review/fix-1", review(true));
+        yield* has("join");
+        yield* end("join");
+        const run = yield* workflows.waitFor(runId, (now) => now.endedAt !== null);
+        assert.strictEqual(run.status, "completed");
+        assert.deepStrictEqual(run.result, { result: "reply join" });
+      }),
+    );
+    // Nothing that had ended ran again for the restart or the pause.
+    assert.deepStrictEqual(starts.toSorted(), [
+      "back",
+      "back-review",
+      "back-review/fix-1",
+      "back/fix-1",
+      "front",
+      "front#1",
+      "front-review",
+      "join",
+      "plan",
+    ]);
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
