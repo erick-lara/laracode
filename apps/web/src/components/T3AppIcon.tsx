@@ -1,4 +1,4 @@
-// The production icon, as GitHub shows the T3 Code app, whatever this build's channel.
+// T3 Code's own icon, not Laracode's: T3 Tools runs this GitHub App.
 import appIconUrl from "../../../../assets/prod/t3-black-web-apple-touch-180.png";
 
 export function T3AppIcon(props: { readonly className?: string }) {

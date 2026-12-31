@@ -50,6 +50,7 @@ import { useWorkflowEnvironmentIds } from "../workflows/useWorkflowEnvironmentId
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
+import { LaracodeLogo } from "../LaracodeLogo";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
@@ -206,6 +207,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-baseline text-sm font-medium tracking-tight">
+      <LaracodeLogo className="mr-1.5 size-4.5 shrink-0 self-center" />
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
       <span>Lara</span>
       <span
