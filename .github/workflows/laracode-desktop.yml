@@ -1,0 +1,167 @@
+name: Laracode desktop
+
+# Builds the desktop app for macOS and Windows, installs it with the scripts people run, and opens
+# it. T3 Code's release workflows need its signing keys and private runners; this one needs neither.
+# Builds are unsigned.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/laracode-desktop.yml
+      - scripts/build-desktop-artifact.ts
+      - scripts/install-laracode.*
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the build as a public GitHub release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laracode-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.file }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              runner: macos-15,
+              platform: mac,
+              target: zip,
+              arch: arm64,
+              file: Laracode-mac-arm64.zip,
+            }
+          - {
+              runner: macos-15-intel,
+              platform: mac,
+              target: zip,
+              arch: x64,
+              file: Laracode-mac-x64.zip,
+            }
+          - {
+              runner: windows-2022,
+              platform: win,
+              target: nsis,
+              arch: x64,
+              file: Laracode-windows-x64.exe,
+            }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # checkout's credential cleanup fails on the orphaned gitlinks in the vendored .repos tree.
+      - name: Checkout
+        env:
+          CHECKOUT_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init .
+          git config core.longpaths true
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$CHECKOUT_REF"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --detach FETCH_HEAD
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts...
+
+      # The build turns GITHUB_REPOSITORY into an update feed, which these releases do not carry.
+      - name: Build
+        run: |
+          set -euo pipefail
+          env -u GITHUB_REPOSITORY node scripts/build-desktop-artifact.ts \
+            --platform ${{ matrix.platform }} --target ${{ matrix.target }} --arch ${{ matrix.arch }} \
+            --output-dir release --verbose
+          mkdir out
+          mv release/Laracode-*.${{ matrix.platform == 'win' && 'exe' || 'zip' }} "out/${{ matrix.file }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.file }}
+          path: out/${{ matrix.file }}
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Serve the build to the install script
+        working-directory: out
+        run: |
+          node -e '
+            const { createHash } = require("crypto"), fs = require("fs"), file = process.argv[1];
+            const sum = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+            fs.writeFileSync("SHA256SUMS", `${sum}  ${file}\n`);
+          ' "${{ matrix.file }}"
+          node -e '
+            require("http").createServer((req, res) => {
+              require("fs").createReadStream("." + req.url).on("error", () => res.writeHead(404).end()).pipe(res);
+            }).listen(8080, "127.0.0.1");
+          ' > /dev/null 2>&1 &
+          echo "LARACODE_DOWNLOAD_URL=http://127.0.0.1:8080" >> "$GITHUB_ENV"
+
+      - name: Install and open on macOS
+        if: matrix.platform == 'mac'
+        run: |
+          set -euo pipefail
+          sh scripts/install-laracode.sh
+          # A second run is how people update.
+          sh scripts/install-laracode.sh
+          codesign --verify --deep /Applications/Laracode.app
+          open -a Laracode
+          for _ in $(seq 60); do
+            if [ -f "$HOME/.laracode/userdata/server-runtime.json" ]; then pgrep -x Laracode; exit 0; fi
+            sleep 2
+          done
+          ls -R "$HOME/.laracode" | head -40
+          exit 1
+
+      - name: Install and open on Windows
+        if: matrix.platform == 'win'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Get-Content -Raw scripts/install-laracode.ps1 | Invoke-Expression
+          $app = "$env:LOCALAPPDATA\Programs\laracode\Laracode.exe"
+          if (-not (Test-Path $app)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Depth 1; throw "Laracode.exe is not in its own folder" }
+          Start-Process $app
+          foreach ($i in 1..60) {
+            if (Test-Path "$HOME\.laracode\userdata\server-runtime.json") { Get-Process Laracode | Out-Host; exit 0 }
+            Start-Sleep 2
+          }
+          Get-ChildItem -Recurse -Depth 3 "$HOME\.laracode" | Out-Host
+          throw "The server did not start"
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      # The tag must not start with "v", which starts T3 Code's own release workflow.
+      - name: Create the release
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum Laracode-* > SHA256SUMS
+          gh release create "laracode-${GITHUB_RUN_NUMBER}" Laracode-* SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Laracode build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unofficial fork based on the T3 Code source code. Not affiliated with T3 Tools, Inc. Builds are unsigned."
