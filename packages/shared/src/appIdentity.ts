@@ -6,7 +6,7 @@ export const APP_NAME = "Laracode";
 /** Names its install folder, browser profile, background service and link scheme. */
 export const APP_SLUG = "laracode";
 /** Where its releases and bug reports live, so neither sends people to T3 Code's team. */
-export const APP_REPOSITORY = "erick-lara/t3code";
+export const APP_REPOSITORY = "erick-lara/laracode";
 export const APP_ID = "io.github.ericklara.laracode";
 /** The data folder in the user's home. */
 export const APP_HOME_DIRECTORY = ".laracode";

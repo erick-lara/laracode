@@ -189,10 +189,8 @@ function normalizeReplayFrame(value: unknown): unknown {
     if (typeof params.clientInfo === "object" && params.clientInfo !== null) {
       normalized.params = {
         ...params,
-        clientInfo: {
-          ...(params.clientInfo as Record<string, unknown>),
-          version: "<ignored>",
-        },
+        // The app's name and version, which the recordings took from T3 Code.
+        clientInfo: "<ignored>",
       };
     }
   }

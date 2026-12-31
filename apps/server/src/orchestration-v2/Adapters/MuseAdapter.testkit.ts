@@ -99,7 +99,10 @@ function replayValueMatches(expected: unknown, actual: unknown): boolean {
   if (isRecord(expected)) {
     if (!isRecord(actual)) return false;
     const keys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
-    return [...keys].every((key) => replayValueMatches(expected[key], actual[key]));
+    // The recordings name T3 Code as the client.
+    return [...keys].every(
+      (key) => key === "clientInfo" || replayValueMatches(expected[key], actual[key]),
+    );
   }
   return Object.is(expected, actual);
 }

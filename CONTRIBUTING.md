@@ -1,7 +1,7 @@
 # Contributing
 
 Laracode is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). Send changes for
-Laracode to [erick-lara/t3code](https://github.com/erick-lara/t3code), never to the original
+Laracode to [erick-lara/laracode](https://github.com/erick-lara/laracode), never to the original
 repository. A bug that also happens in T3 Code can be reported there, under
 [their rules](https://github.com/pingdotgg/t3code/blob/main/CONTRIBUTING.md).
 

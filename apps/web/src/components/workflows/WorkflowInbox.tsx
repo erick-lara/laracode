@@ -101,7 +101,8 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
 const EVERY_KIND = "*";
 const EVERY_WORKFLOW = "";
 const SKELETON_ROWS = Array.from({ length: 14 }, (_, index) => index);
-const WORKFLOWS_GUIDE_URL = "https://github.com/erick-lara/t3code/blob/main/docs/user/workflows.md";
+const WORKFLOWS_GUIDE_URL =
+  "https://github.com/erick-lara/laracode/blob/main/docs/user/workflows.md";
 
 const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&

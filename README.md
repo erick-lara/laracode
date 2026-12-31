@@ -22,23 +22,23 @@ Turn it on in **Settings → Labs → Workflows**. See the [workflows guide](./d
 On a Mac, in Terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.sh | sh
+curl -fsSL https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.ps1 | iex
+irm https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.ps1 | iex
 ```
 
-Both download the newest [release](https://github.com/erick-lara/t3code/releases). Run the same command again to update. The app does not update itself, and the builds are not signed.
+Both download the newest [release](https://github.com/erick-lara/laracode/releases). Run the same command again to update. The app does not update itself, and the builds are not signed.
 
 Then open **Settings → Providers**, sign in to one agent, open a folder and start a [new thread](./docs/user/thread-sidebar.md).
 
 ### Run from source
 
 ```bash
-git clone https://github.com/erick-lara/t3code laracode
+git clone https://github.com/erick-lara/laracode laracode
 cd laracode
 vp i
 vp run dev

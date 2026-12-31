@@ -22,4 +22,4 @@ Check the CLI and sign-in on the host. Set its [Command](./install.md#providers)
 
 ## Open source licenses
 
-Open **Settings → About → Legal → Open source licenses → View licenses** or **Settings → About T3 Code → Open source licenses** on mobile. The [MIT license](https://github.com/erick-lara/t3code/blob/main/LICENSE) covers source code. Public forks need [their own branding](https://github.com/erick-lara/t3code/blob/main/TRADEMARK.md).
+Open **Settings → About → Legal → Open source licenses → View licenses** or **Settings → About T3 Code → Open source licenses** on mobile. The [MIT license](https://github.com/erick-lara/laracode/blob/main/LICENSE) covers source code. Public forks need [their own branding](https://github.com/erick-lara/laracode/blob/main/TRADEMARK.md).

@@ -7,23 +7,23 @@ Install the desktop app on the computer with your code.
 On a Mac, in Terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.sh | sh
+curl -fsSL https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/erick-lara/t3code/main/scripts/install-laracode.ps1 | iex
+irm https://raw.githubusercontent.com/erick-lara/laracode/main/scripts/install-laracode.ps1 | iex
 ```
 
-Both download the newest [release](https://github.com/erick-lara/t3code/releases). Run the same command again to update. The app does not update itself, and the builds are not signed.
+Both download the newest [release](https://github.com/erick-lara/laracode/releases). Run the same command again to update. The app does not update itself, and the builds are not signed.
 
 ### Build from source
 
-[Set up Node and Vite+](https://github.com/erick-lara/t3code/blob/main/docs/operations/00_development.md#first-checkout), then run:
+[Set up Node and Vite+](https://github.com/erick-lara/laracode/blob/main/docs/operations/00_development.md#first-checkout), then run:
 
 ```sh
-git clone https://github.com/erick-lara/t3code laracode
+git clone https://github.com/erick-lara/laracode laracode
 cd laracode && vp i && vp run build:desktop
 vp run start:desktop
 ```

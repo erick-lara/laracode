@@ -1,6 +1,6 @@
 # Laracode
 
-Laracode is an unofficial fork of T3 Code. Open PRs only against `erick-lara/t3code`, never the original repository. Text people see says Laracode, from [appIdentity.ts](packages/shared/src/appIdentity.ts). Internal names (`@t3tools/*`, `T3CODE_*`) stay, so updates from the original merge cleanly. "T3 Code" stays in text only for what T3 Tools runs, such as T3 Connect, the phone app and telemetry. Everything below comes from T3 Code and still applies to the code.
+Laracode is an unofficial fork of T3 Code. Open PRs only against `erick-lara/laracode`, never the original repository. Text people see says Laracode, from [appIdentity.ts](packages/shared/src/appIdentity.ts). Internal names (`@t3tools/*`, `T3CODE_*`) stay, so updates from the original merge cleanly. "T3 Code" stays in text only for what T3 Tools runs, such as T3 Connect, the phone app and telemetry. Everything below comes from T3 Code and still applies to the code.
 
 ## T3 Code
 

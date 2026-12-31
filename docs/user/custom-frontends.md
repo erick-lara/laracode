@@ -4,7 +4,7 @@
 
 Save drafts before switching. The window reloads while your agents keep running.
 
-1. Use a compatible checkout, ideally the release tag matching **About Laracode**. Follow the [development guide](https://github.com/erick-lara/t3code/blob/main/docs/operations/00_development.md#first-checkout) and run `vp i`.
+1. Use a compatible checkout, ideally the release tag matching **About Laracode**. Follow the [development guide](https://github.com/erick-lara/laracode/blob/main/docs/operations/00_development.md#first-checkout) and run `vp i`.
 2. For live edits, run `vp run dev:web` from that checkout and copy the **Local** URL. For built files, run `vp build --watch` in `apps/web` and use the absolute path to `apps/web/dist`.
 3. Choose **View → Use Custom Frontend…** (Alt shows the menu on Windows and Linux). Paste the URL or folder, then choose **Trust and Use**. This choice persists.
 

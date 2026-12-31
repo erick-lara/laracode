@@ -13,16 +13,18 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# T3 Code runs these on Blacksmith. Laracode has no account there, and a job that asks for a
+# runner that does not exist waits forever, so every job here uses GitHub's own runners.
 jobs:
   # Skips jobs a pull request cannot affect: a web change does not run the
-  # server shards, a server change does not run the mobile tests, and the macOS
+  # server shards, a server change does not run the mobile tests, and the mobile native
   # lint (~6.7x a Linux minute) runs only for native mobile sources.
   # .github/scripts/ci-changes.cjs maps changed files to workspace packages and
   # their dependents. Pushes to main still run every Linux job. Detection fails
   # open: if the diff cannot be resolved, everything runs.
   changes:
     name: Changes
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       build: ${{ steps.detect.outputs.build }}
@@ -59,7 +61,7 @@ jobs:
   # Always runs, and only reads: a fork archive ships only when the fork's own CI built it.
   fork_archives:
     name: Fork archives
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Checkout
@@ -115,8 +117,8 @@ jobs:
       contents: read
       id-token: write
     name: Lint
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       # With a sparse checkout, actions/checkout fetches file contents in a second round
       # trip, slower than one shallow fetch of everything. The repository is public, so Git
@@ -194,8 +196,6 @@ jobs:
           start "Check i18n catalogs" vp run i18n:check
           # Files/dependencies are repo-wide; export checks cover clean workspaces only.
           start "Check unused code" vp run knip:check
-          # Format, lint and type errors in one pass, with the Effect diagnostics.
-          start "Format, lint and type check" vpr check
 
           # Waits by PID: `wait -n` loses the PID and status of a check that a signal killed.
           failed=0
@@ -210,6 +210,9 @@ jobs:
               failed=1
             fi
           done
+          # Format, lint and type errors in one pass, with the Effect diagnostics. Alone, because
+          # it takes most of the 16 GB a GitHub runner has.
+          vpr check || failed=1
           exit "$failed"
 
   build:
@@ -219,8 +222,8 @@ jobs:
     name: Build
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       # The desktop build and its checks read no source from the apps excluded here. Their
       # manifests and vendored deps stay: the lockfile check needs every workspace package.
@@ -343,7 +346,7 @@ jobs:
       - name: Verify build outputs
         id: verify_build
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 5
+        timeout-minutes: 15
         env:
           RUN_DESKTOP_LAUNCH: ${{ needs.changes.outputs.desktop_launch }}
           RUN_WEB_BOOT: ${{ needs.changes.outputs.test_web }}
@@ -429,8 +432,8 @@ jobs:
     name: ${{ matrix.suite == 'mobile' && 'Test Mobile' || 'Test' }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     # Mobile's compiler and React transforms compete with the desktop build.
     # Split only when both packages are selected. Match the whole name so
     # @t3tools/mobile-nitro alone never schedules @t3tools/mobile.
@@ -610,8 +613,8 @@ jobs:
     name: Test Web ${{ matrix.shard }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -687,10 +690,10 @@ jobs:
     name: Test Server ${{ matrix.shard }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     # Shards take 2-5 minutes. When the shared task cache throttles reads, each
     # failed fetch stalls vp for 15-90s, which pushed shards past 10 minutes.
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -877,8 +880,8 @@ jobs:
     name: Rust
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_TARGET_DIR: ${{ github.workspace }}/.cargo-target
@@ -928,8 +931,9 @@ jobs:
     name: Mobile Native Static Analysis
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: blacksmith-6vcpu-macos-27
-    timeout-minutes: 10
+    # Linters only, so no Mac is needed: this repository's macos-26 jobs never got a runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       # The excluded paths hold no Swift or Kotlin that lint:mobile checks. Manifests and
       # vendored deps stay: the lockfile check needs every workspace package.
@@ -973,6 +977,9 @@ jobs:
       # Runs in the background while Vite+ installs; the step before linting waits for it.
       - name: Start installing mobile native static analysis tools
         run: |
+          # Ubuntu runners ship Homebrew but leave it off PATH.
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
           (
             set +e
             brew bundle install --file apps/mobile/Brewfile
@@ -1005,8 +1012,8 @@ jobs:
     name: Release Smoke
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.release_smoke != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -1049,7 +1056,7 @@ jobs:
         mobile_native_static_analysis,
         release_smoke,
       ]
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1063,7 +1070,7 @@ jobs:
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           # A job may skip only when `changes` said every gate it represents was
           # not needed. Gates are keyed by job name, except merged Build and the
-          # macOS lint.
+          # mobile native lint.
           echo "$RESULTS" | jq -e '.changes.outputs as $gates
             | {build: ["build", "desktop_launch"], mobile_native_static_analysis: ["mobile_native"]} as $renamed
             | all(to_entries[];

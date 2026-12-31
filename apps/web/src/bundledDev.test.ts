@@ -50,7 +50,12 @@ export const startup = Promise.resolve().then(() => globalThis.onStarted(Shared(
       publicDir: NodeURL.fileURLToPath(new URL("../public", import.meta.url)),
       logLevel: "silent",
       resolve: {
-        alias: { react: NodePath.dirname(NodeURL.fileURLToPath(import.meta.resolve("react"))) },
+        alias: {
+          react: NodePath.dirname(NodeURL.fileURLToPath(import.meta.resolve("react"))),
+          "@t3tools/shared/appIdentity": NodeURL.fileURLToPath(
+            new URL("../../../packages/shared/src/appIdentity.ts", import.meta.url),
+          ),
+        },
       },
       experimental: { bundledDev: true },
       plugins: [
