@@ -11,6 +11,7 @@ Turn on **Settings → Labs → Workflows** on the server that will run them (or
 Place `.ts` files in `~/.t3/workflows/` (or the path in `T3CODE_WORKFLOWS`). The server watches the folder and hot-reloads valid edits.
 
 - **With an agent (recommended)**: Copy the [`t3-workflows` skill](https://github.com/pingdotgg/t3code/blob/main/skills/t3-workflows/SKILL.md) into your agent's skills folder (e.g. `~/.claude/skills/` or `~/.agents/skills/`) and describe what you want.
+- **As a drawing**: On the web or desktop app, choose **Definitions → New flow** on the Workflows page. Link agents, give each a model and a role, and let a reviewer send work back for a limited number of corrections. Link one agent to several to start branches that work at once in the same folder, each with its own reviewer; an agent they all lead to waits for every branch. Give branches separate parts of the project, since nothing keeps two agents from changing the same file. Saving writes a `.ts` file; edit that file by hand and it opens as code from then on.
 - **Directly**: Edit files in `~/.t3/workflows/` or use **Definitions** on the Workflows page (**Open workflows** in the command palette; saving/deleting in the app requires terminal access).
 
 Example (`~/.t3/workflows/release.ts`):

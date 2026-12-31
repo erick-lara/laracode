@@ -92,6 +92,8 @@ import {
   type WorkflowRunNode,
   type WorkflowRunTone,
 } from "@t3tools/client-runtime/workflows";
+import { FlowRunDrawing } from "./graph/FlowRunDrawing";
+import { flowStepLabel } from "./graph/flowStepLabel";
 import type { WorkflowPaneTab } from "./workflowPane.logic";
 import { WorkflowReferenceChip } from "./WorkflowReferences";
 import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
@@ -611,6 +613,15 @@ export function WorkflowRunFeed({
           )}
         </header>
 
+        {steps === undefined ? null : (
+          <FlowRunDrawing
+            environmentId={environmentId}
+            run={run}
+            steps={steps}
+            openThread={openThread?.thread ?? null}
+            onOpenThread={onOpenThread}
+          />
+        )}
         {withoutSteps ? (
           <>
             {detail.error ? (
@@ -1066,7 +1077,7 @@ function WorkflowTimeline({
       const key = `quick:${row.steps[0]?.name}`;
       // Keyed by its first step, as that step's own row was, so regrouping does not remount it.
       const itemKey = row.steps[0]?.name ?? key;
-      const names = row.steps.map((step) => step.name);
+      const names = row.steps.map((step) => flowStepLabel(step.name, m));
       items.push({
         key: itemKey,
         body: (
@@ -1418,7 +1429,7 @@ function WorkflowBeatRow({
           <WorkflowChip name={beat.childRun?.workflow ?? beat.name} />
         ) : undefined
       }
-      name={beat.childRun?.title ?? beat.name}
+      name={beat.childRun?.title ?? flowStepLabel(beat.name, m)}
       note={beat.kind === "agent" && (under || said === null) ? model : null}
       verb={verb}
       verbTone={
@@ -1559,12 +1570,13 @@ function Note({
 
 function WorkflowQuickStepsCard({ row }: { readonly row: WorkflowQuickSteps }) {
   const gt = useGT();
+  const m = useMessages();
   return (
     <FeedCard label={gt`Quick steps`}>
       <ul className="space-y-1.5 text-sm">
         {row.steps.map((step) => (
           <li key={step.name} className="break-words">
-            <span className="font-semibold">{step.name}</span>
+            <span className="font-semibold">{flowStepLabel(step.name, m)}</span>
             <ResultLines lines={workflowResultLines(step.result)} />
           </li>
         ))}
@@ -1706,12 +1718,13 @@ function WorkflowBeatCard({
         </FeedCard>
       );
     case "queue":
-      if (!under) return <Note label={beat.name}>{`${gt`queued`} · ${length}`}</Note>;
+      if (!under)
+        return <Note label={flowStepLabel(beat.name, m)}>{`${gt`queued`} · ${length}`}</Note>;
       return (
-        <FeedCard tone="quiet" label={beat.name}>
+        <FeedCard tone="quiet" label={flowStepLabel(beat.name, m)}>
           <CardHead
             mark={<HourglassIcon className="size-3.5 text-muted-foreground" />}
-            name={beat.name}
+            name={flowStepLabel(beat.name, m)}
             sub={`${queuedText(beat, m)} · ${length}`}
           />
         </FeedCard>

@@ -373,6 +373,14 @@ export const WorkflowAnswerInput = Schema.Struct({
   reason: Schema.optional(Schema.String),
 });
 
+/** Start the newest version of a workflow. The same `key` again is the same run, not a second one. */
+export const WorkflowStartInput = Schema.Struct({
+  workflow: Schema.String,
+  input: Schema.Json,
+  key: Schema.String,
+});
+export const WorkflowStartResult = Schema.Struct({ runId: Schema.String });
+
 export const WorkflowRunResumeInput = Schema.Struct({ runId: Schema.String });
 
 export const WorkflowRunCancelInput = Schema.Struct({

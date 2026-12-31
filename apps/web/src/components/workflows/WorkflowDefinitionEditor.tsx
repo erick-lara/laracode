@@ -2,6 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import { normalizeLineBreaks, type FileContents } from "@pierre/diffs";
 import { Editor, type EditorFactory, type EditorOptions, type Marker } from "@pierre/diffs/edit";
 import { EditProvider, File, Virtualizer } from "@pierre/diffs/react";
+import type { FlowGraph } from "@t3tools/client-runtime/workflow-graph";
+import { readFlowFile } from "@t3tools/client-runtime/workflow-graph-file";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { WorkflowDefinitionProblem } from "@t3tools/contracts/workflow";
 import {
@@ -10,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { useBlocker } from "@tanstack/react-router";
 import { getMessages, T, useGT, Var } from "gt-react";
-import { FileCode2Icon, PlusIcon } from "lucide-react";
+import { FileCode2Icon, PlusIcon, WorkflowIcon } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
@@ -33,6 +35,8 @@ import {
   isSaveChord,
   staleAfterSave,
 } from "./WorkflowDefinitionEditor.logic";
+import { FlowEditor } from "./graph/FlowEditor";
+import { useNewFlow } from "./graph/useNewFlow";
 import { WorkflowsEmpty } from "./WorkflowsEmpty";
 
 type DefinitionEditor = Editor<"file", undefined, undefined>;
@@ -364,6 +368,7 @@ export default function WorkflowDefinitionEditor({
   file,
   away,
   onOpen,
+  onStarted,
   actions,
 }: {
   readonly environmentId: EnvironmentId;
@@ -372,6 +377,8 @@ export default function WorkflowDefinitionEditor({
   /** The environment's name while it is not connected. */
   readonly away: string | null;
   readonly onOpen: (file: string | null) => void;
+  /** Shows the run a flow just started. */
+  readonly onStarted: (runId: string) => void;
   readonly actions: HTMLElement | null;
 }) {
   const query = useEnvironmentQuery(
@@ -385,6 +392,12 @@ export default function WorkflowDefinitionEditor({
   });
   const gt = useGT();
   const [naming, setNaming] = useState<string | null>(null);
+  const newFlow = useNewFlow(environmentId);
+  // A flow not on disk yet, and the file whose drawing holds unsaved changes.
+  const [begun, setBegun] = useState<{ readonly file: string; readonly graph: FlowGraph } | null>(
+    null,
+  );
+  const [drafted, setDrafted] = useState<string | null>(null);
   // What the last delete said, on the page it belongs to: the file, or the list once it is gone.
   const [refusal, setRefusal] = useState<{
     readonly at: string | null;
@@ -479,6 +492,39 @@ export default function WorkflowDefinitionEditor({
 
   if (file !== null) {
     const shown = files.find((candidate) => candidate.name === file) ?? null;
+    const drawn =
+      shown === null
+        ? begun?.file === file
+          ? begun.graph
+          : null
+        : (readFlowFile(shown.source)?.graph ??
+          // Edited by hand under unsaved changes: the drawing stays until the person lets it go.
+          (drafted === file ? begun?.graph : null) ??
+          null);
+    if (drawn !== null) {
+      return (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {between}
+          <FlowEditor
+            key={file}
+            environmentId={environmentId}
+            name={file}
+            source={shown?.source ?? ""}
+            initial={drawn}
+            onDisk={shown?.problems ?? []}
+            offline={away !== null}
+            onDraft={(dirty) => {
+              setDrafted(dirty ? file : null);
+              if (dirty) setBegun({ file, graph: drawn });
+            }}
+            onDelete={single || shown === null ? undefined : () => removeFile(file)}
+            onClose={() => onOpen(null)}
+            onStarted={onStarted}
+            actions={actions}
+          />
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         {between}
@@ -527,6 +573,21 @@ export default function WorkflowDefinitionEditor({
                   defines workflows. A change to one is picked up without a restart.
                 </T>
               </p>
+            )}
+            {single || !canChange || naming !== null ? null : (
+              <Button
+                size="sm"
+                disabled={newFlow === null}
+                onClick={() => {
+                  if (newFlow === null) return;
+                  const next = newFlow(files.map((candidate) => candidate.name));
+                  setBegun(next);
+                  open(next.file);
+                }}
+              >
+                <WorkflowIcon />
+                <T>New flow</T>
+              </Button>
             )}
             {single || !canChange ? null : naming === null ? (
               <Button size="sm" variant="outline" onClick={() => setNaming("")}>
